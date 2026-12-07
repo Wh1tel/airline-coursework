@@ -1,0 +1,116 @@
+@model FlightDetail
+@{
+    var f = Model.Flight;
+    var origin = f.Route.Origin;
+    var destination = f.Route.Destination;
+    var depart = Rules.Local(f.DepartureUtc, origin.TimeZoneId);
+    var arrive = Rules.Local(f.ArrivalUtc, destination.TimeZoneId);
+    var total = Model.Seats.Count;
+    var occupied = Model.Seats.Count(s => s.Occupied);
+    var percent = total == 0 ? 0 : (100 * occupied + total / 2) / total;
+    var bookable = Rules.IsBookable(f.Status);
+    ViewData["Title"] = f.Route.Number;
+}
+<a asp-action="Index" class="back">← Перелёты</a>
+<div class="page-heading">
+    <div><p class="eyebrow">@f.Date.ToString("dd.MM.yyyy") · @f.Aircraft.Model.Name · @f.Aircraft.Registration</p>
+        <h1>Рейс @f.Route.Number</h1></div>
+    <div class="row-actions"><a class="button secondary" asp-action="Edit" asp-route-id="@f.Id">Изменить</a>
+        @if (bookable)
+        {
+            <a class="button primary" asp-controller="Tickets" asp-action="Edit" asp-route-flightId="@f.Id">Оформить бронь</a>
+        }
+    </div>
+</div>
+<section class="panel route-panel">
+    <div><p class="muted">@origin.City · @origin.Name</p><h2>@origin.Code <span>@depart.ToString("HH:mm")</span></h2>
+        @if (f.ActualDepartureUtc is { } departure)
+        { <p class="muted">Фактически @Rules.Local(departure, origin.TimeZoneId).ToString("dd.MM HH:mm")</p> }</div>
+    <span class="route-arrow" aria-hidden="true">→</span>
+    <div><p class="muted">@destination.City · @destination.Name</p><h2>@destination.Code <span>@arrive.ToString("HH:mm")</span></h2>
+        @if (DateOnly.FromDateTime(arrive) != f.Date) { <p class="muted">@arrive.ToString("dd.MM.yyyy")</p> }
+        @if (f.ActualArrivalUtc is { } arrival)
+        { <p class="muted">Фактически @Rules.Local(arrival, destination.TimeZoneId).ToString("dd.MM HH:mm")</p> }</div>
+    <span class="status @f.Status.ToString().ToLowerInvariant()">@f.Status.Label()</span>
+</section>
+<div class="details-grid">
+    <section class="panel padded" id="cabin">
+        <div class="section-title"><h2>Занятость салона</h2><strong>@percent%</strong></div>
+        <progress value="@occupied" max="@Math.Max(1, total)" aria-label="Занято мест"></progress>
+        <p class="muted">Занято @occupied из @total мест</p>
+        <div class="class-stats">
+            @foreach (var cabin in Enum.GetValues<CabinClass>())
+            {
+                var seats = Model.Seats.Where(s => s.Class == cabin).ToArray();
+                <div><strong>@cabin.Label()</strong><span>@seats.Count(s => !s.Occupied) свободно / @seats.Count(s => s.Occupied) занято</span></div>
+            }
+        </div>
+        <partial name="_SeatMap" model='(Model.Seats, (string?)null, false)' />
+    </section>
+    <section class="panel padded" id="crew">
+        <h2>Экипаж</h2>
+        @if (Model.Flight.Crew.Count == 0) { <p class="muted">Экипаж пока не назначен.</p> }
+        @foreach (var member in f.Crew.OrderBy(c => c.Employee.Name))
+        {
+            <div class="crew-row">
+                <div><strong>@member.Employee.Name</strong><br><span class="muted">@member.Employee.Position · @member.Employee.FlightHours ч</span></div>
+                <form method="post" asp-action="RemoveMember" asp-route-id="@f.Id" asp-route-employeeId="@member.EmployeeId" data-confirm="Снять назначение?">
+                    <button class="link danger" type="submit">Снять</button>
+                </form>
+            </div>
+        }
+        @if (bookable && Model.EmployeeOptions.Count > 0)
+        {
+            <form method="post" asp-action="Assign" asp-route-id="@f.Id" class="assign">
+                <label for="employeeId">Сотрудник</label>
+                <select id="employeeId" name="employeeId" asp-items="Model.EmployeeOptions" required><option value="">Выберите сотрудника</option></select>
+                <button class="button primary" type="submit">Назначить</button>
+            </form>
+        }
+    </section>
+</div>
+<section class="panel" id="tickets">
+    <div class="panel-heading"><h2>Билеты и брони</h2></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Билет</th><th>Пассажир</th><th>Место</th><th>Класс</th><th>Стоимость</th><th>Оплата</th><th>Действия</th></tr></thead>
+            <tbody>
+            @foreach (var t in Model.Tickets)
+            {
+                <tr>
+                    <td class="mono">@t.Number</td><td>@t.Passenger</td><td>@t.Seat</td><td>@t.CabinClass.Label()</td>
+                    <td>@t.Price.ToString("N0", CultureInfo.GetCultureInfo("ru-RU")) ₽</td>
+                    <td><span class="status @t.Status.ToString().ToLowerInvariant()">@t.Status.Label()</span></td>
+                    <td>
+                        <div class="row-actions">
+                        @if (t.Status == PaymentStatus.Cancelled)
+                        {
+                            <form asp-controller="Tickets" asp-action="Delete" asp-route-id="@t.Id" method="post" data-confirm="Удалить аннулированный билет?">
+                                <button class="link danger" type="submit">Удалить</button>
+                            </form>
+                        }
+                        else
+                        {
+                            @if (bookable)
+                            {
+                                <a asp-controller="Tickets" asp-action="Edit" asp-route-id="@t.Id" asp-route-flightId="@f.Id">Изменить</a>
+                            }
+                            @if (bookable || f.Status == FlightStatus.Cancelled)
+                            {
+                                <form asp-controller="Tickets" asp-action="Cancel" asp-route-id="@t.Id" method="post" data-confirm="Аннулировать бронь и освободить место?">
+                                    <button class="link danger" type="submit">Аннулировать</button>
+                                </form>
+                            }
+                        }
+                        </div>
+                    </td>
+                </tr>
+            }
+            @if (Model.Tickets.Count == 0) { <tr><td class="empty" colspan="7">Билетов пока нет.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
+<form method="post" asp-action="Delete" asp-route-id="@f.Id" class="delete-flight" data-confirm="Удалить перелёт?">
+    <button type="submit" class="link danger">Удалить перелёт</button>
+</form>

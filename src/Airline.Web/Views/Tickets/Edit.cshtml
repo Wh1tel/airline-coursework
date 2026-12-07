@@ -1,0 +1,40 @@
+@model TicketForm
+@{
+    Flight flight = ViewBag.Flight;
+    int id = ViewBag.TicketId;
+    IReadOnlyList<Seat> seats = ViewBag.Seats;
+    ViewData["Title"] = id == 0 ? "Бронирование" : "Изменение брони";
+}
+<a asp-controller="Flights" asp-action="Details" asp-route-id="@flight.Id" class="back">← Рейс @flight.Route.Number</a>
+<div class="page-heading"><div><p class="eyebrow">@flight.Route.Origin.Code → @flight.Route.Destination.Code · @flight.Date.ToString("dd.MM.yyyy")</p>
+    <h1>@ViewData["Title"]</h1></div></div>
+<form asp-action="Edit" asp-route-flightId="@flight.Id" asp-route-id="@id" method="post">
+    <div asp-validation-summary="All" class="validation"></div>
+    <div class="details-grid">
+        <section class="panel padded">
+            <h2>Выберите место</h2>
+            <partial name="_SeatMap" model="(seats, (string?)Model.Seat, true)" />
+        </section>
+        <section class="panel padded">
+            <h2>Данные пассажира</h2>
+            <div class="field"><label asp-for="Passenger"></label><input asp-for="Passenger" required autocomplete="off"></div>
+            <div class="field"><label asp-for="Passport"></label><input asp-for="Passport" required autocomplete="off"></div>
+            <div class="field">
+                <label asp-for="Status"></label>
+                <select asp-for="Status"><option value="Pending">Ожидает оплаты</option><option value="Paid">Оплачен</option></select>
+            </div>
+            <h3 class="services-heading">Дополнительные услуги</h3>
+            <div class="service"><label><input asp-for="Baggage" type="checkbox"> Багаж</label><strong>+ @Rules.BaggagePrice ₽</strong></div>
+            <div class="service"><label><input asp-for="Meal" type="checkbox"> Питание</label><strong>+ @Rules.MealPrice ₽</strong></div>
+            <p class="muted">Эконом от @flight.Route.BasePrice ₽ · Бизнес от @Rules.Price(flight.Route.BasePrice, CabinClass.Business, false, false) ₽</p>
+            @if (id == 0)
+            {
+                <p class="quote" data-quote data-base="@flight.Route.BasePrice" data-baggage="@Rules.BaggagePrice" data-meal="@Rules.MealPrice" aria-live="polite"></p>
+            }
+            <div class="form-actions">
+                <button type="submit" class="button primary" disabled="@(!seats.Any(s => !s.Occupied))">Сохранить бронь</button>
+                <a asp-controller="Flights" asp-action="Details" asp-route-id="@flight.Id" class="button secondary">Отмена</a>
+            </div>
+        </section>
+    </div>
+</form>

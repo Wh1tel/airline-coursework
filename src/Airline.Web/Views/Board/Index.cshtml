@@ -1,0 +1,75 @@
+@model BoardPage
+@{
+    ViewData["Title"] = "Табло аэропорта";
+    var ru = CultureInfo.GetCultureInfo("ru-RU");
+}
+<section class="hero">
+    <div class="hero-content">
+        <p class="eyebrow">РАСПИСАНИЕ ПОЛЁТОВ</p>
+        <h1>Табло аэропорта</h1>
+        @if (Model.Airport is { } airport)
+        {
+            <p class="hero-caption">@airport.Name, @airport.City <span>·</span> @airport.Country</p>
+        }
+    </div>
+    @if (Model.Airport is { } current)
+    {
+        <div class="hero-code" aria-label="Код аэропорта @current.Code">@current.Code</div>
+    }
+</section>
+<form method="get" class="filter panel">
+    <input type="hidden" name="direction" value="@Model.Direction">
+    <label>Аэропорт
+        <select name="airportId">
+            @foreach (var airport in Model.Airports)
+            {
+                <option value="@airport.Id" selected="@(airport.Id == Model.Airport?.Id)">@airport.Code — @airport.Name, @airport.City</option>
+            }
+        </select>
+    </label>
+    <label>Дата
+        <input type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" min="1900-01-01" max="2199-12-31">
+    </label>
+    <button class="button primary" type="submit">Показать рейсы</button>
+    <a class="button secondary" asp-action="Index" asp-route-airportId="@Model.Airport?.Id" asp-route-direction="@Model.Direction">Сегодня</a>
+</form>
+<section class="panel board">
+    <div class="panel-heading board-heading">
+        <div>
+            <h2>Расписание</h2>
+            <p class="muted">@Model.Date.ToString("d MMMM, dddd", ru) · местное время аэропорта</p>
+        </div>
+        <nav class="segments" aria-label="Направление">
+            @foreach (var (value, label) in new[] { ("all", "Все"), ("departures", "Вылет"), ("arrivals", "Прилёт") })
+            {
+                <a class="@(Model.Direction == value ? "selected" : "")" aria-current="@(Model.Direction == value ? "true" : null)"
+                   asp-action="Index" asp-route-airportId="@Model.Airport?.Id" asp-route-date="@Model.Date.ToString("yyyy-MM-dd")"
+                   asp-route-direction="@value">@label</a>
+            }
+        </nav>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>По плану</th><th>Фактически</th><th>Рейс</th><th>Направление</th><th>Аэропорт</th><th>Статус</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td class="time">@row.Planned.ToString("HH:mm")</td>
+                    <td class="actual">@(row.Actual?.ToString("HH:mm") ?? "—")</td>
+                    <td><a class="flight-number" asp-controller="Flights" asp-action="Details" asp-route-id="@row.Flight.Id">@row.Flight.Route.Number</a></td>
+                    <td class="direction"><span aria-hidden="true">@(row.Arrival ? "↙" : "↗")</span> @(row.Arrival ? "Прилёт" : "Вылет")</td>
+                    <td><strong>@row.OtherCity</strong> <span class="airport-code">@row.OtherAirport</span></td>
+                    <td><span class="status @row.Flight.Status.ToString().ToLowerInvariant()">@row.Flight.Status.Label()</span></td>
+                    <td><a class="arrow" aria-label="Открыть перелёт @row.Flight.Route.Number" asp-controller="Flights" asp-action="Details" asp-route-id="@row.Flight.Id">→</a></td>
+                </tr>
+            }
+            @if (Model.Rows.Count == 0)
+            {
+                <tr><td class="empty" colspan="7">На выбранные сутки рейсов нет.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <p class="table-footer">Рейсов в расписании · @Model.Rows.Count</p>
+</section>

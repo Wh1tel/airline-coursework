@@ -1,0 +1,36 @@
+@model (IReadOnlyList<Seat> Seats, string? Selected, bool Editable)
+<p class="seat-legend"><span><i class="seat-dot free"></i> Свободно</span><span><i class="seat-dot taken"></i> Занято</span>
+    @if (Model.Editable) { <span><i class="seat-dot chosen"></i> Выбрано</span> }
+</p>
+<div class="cabin">
+    @foreach (var group in Model.Seats.GroupBy(s => s.Class))
+    {
+        <div class="cabin-class">
+            <h3>@group.Key.Label()</h3>
+            @foreach (var row in group.GroupBy(s => s.Row))
+            {
+                <div class="seat-row">
+                    <span class="row-number">@row.Key</span>
+                    @foreach (var seat in row)
+                    {
+                        var column = "ABCDEF".IndexOf(seat.Code[^1]) + (seat.Code[^1] >= 'D' ? 4 : 3);
+                        var state = seat.Occupied ? "taken" : "free";
+                        var label = $"{group.Key.Label()}, место {seat.Code}, {(seat.Occupied ? "занято" : "свободно")}";
+                        if (Model.Editable && !seat.Occupied)
+                        {
+                            <label class="seat-cell" style="grid-column:@column">
+                                <input name="Seat" type="radio" value="@seat.Code" checked="@(Model.Selected == seat.Code)"
+                                       data-class="@seat.Class" aria-label="@label" required>
+                                <span class="seat @state">@seat.Code</span>
+                            </label>
+                        }
+                        else
+                        {
+                            <span class="seat @state" style="grid-column:@column" aria-label="@label" title="@label">@seat.Code</span>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

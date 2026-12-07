@@ -1,0 +1,38 @@
+@model CatalogPage
+@{
+    ViewData["Title"] = Model.Title;
+}
+<div class="page-heading">
+    <div><p class="eyebrow">СПРАВОЧНИКИ</p><h1>@Model.Title</h1></div>
+    <a class="button primary" asp-action="Edit">Добавить запись</a>
+</div>
+<section class="panel">
+    <div class="table-wrap">
+        <table>
+            <thead><tr>@foreach (var field in Model.Fields) { <th>@field.Label</th> }<th>Действия</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    @foreach (var field in Model.Fields)
+                    {
+                        var raw = field.Property.GetValue(item);
+                        var display = field.Options?.FirstOrDefault(o => o.Value == raw?.ToString())?.Text
+                            ?? (raw is DateOnly day ? day.ToString("dd.MM.yyyy") : raw?.ToString());
+                        <td>@display</td>
+                    }
+                    <td>
+                        <div class="row-actions">
+                            <a asp-action="Edit" asp-route-id="@item.Id">Изменить</a>
+                            <form method="post" asp-action="Delete" asp-route-id="@item.Id" data-confirm="Удалить запись?">
+                                <button type="submit" class="link danger">Удалить</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td class="empty" colspan="@(Model.Fields.Count + 1)">Записей пока нет.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>

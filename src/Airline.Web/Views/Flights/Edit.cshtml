@@ -1,0 +1,19 @@
+@model FlightForm
+@{
+    int id = ViewBag.Id;
+    ViewData["Title"] = id == 0 ? "Новый перелёт" : "Изменение перелёта";
+}
+<a asp-action="Index" class="back">← Перелёты</a>
+<div class="page-heading"><h1>@ViewData["Title"]</h1></div>
+<form asp-action="Edit" asp-route-id="@id" method="post" class="panel editor">
+    <div asp-validation-summary="All" class="validation"></div>
+    <div class="form-grid">
+        <div class="field"><label asp-for="RouteId"></label><select asp-for="RouteId" asp-items="ViewBag.Routes" required><option value="">Выберите рейс</option></select></div>
+        <div class="field"><label asp-for="Date"></label><input asp-for="Date" type="date" min="1900-01-01" max="2199-12-31" required></div>
+        <div class="field"><label asp-for="AircraftId"></label><select asp-for="AircraftId" asp-items="ViewBag.Aircraft" required><option value="">Выберите самолёт</option></select></div>
+        <div class="field"><label asp-for="Status"></label><select asp-for="Status" asp-items="Html.GetEnumSelectList<FlightStatus>()"></select></div>
+        <div class="field"><label asp-for="ActualDeparture"></label><input asp-for="ActualDeparture" type="datetime-local"></div>
+        <div class="field"><label asp-for="ActualArrival"></label><input asp-for="ActualArrival" type="datetime-local"></div>
+    </div>
+    <div class="form-actions"><button type="submit" class="button primary">Сохранить перелёт</button><a asp-action="Index" class="button secondary">Отмена</a></div>
+</form>

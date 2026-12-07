@@ -1,0 +1,38 @@
+@model CatalogEdit
+@{
+    ViewData["Title"] = Model.Item.Id == 0 ? "Новая запись" : "Редактирование записи";
+}
+<a class="back" asp-action="Index">← @Model.Title</a>
+<div class="page-heading"><h1>@ViewData["Title"]</h1></div>
+<form class="panel editor" asp-action="Edit" asp-route-id="@Model.Item.Id" method="post">
+    <div asp-validation-summary="All" class="validation"></div>
+    <div class="form-grid">
+        @foreach (var field in Model.Fields)
+        {
+            var raw = field.Property.GetValue(Model.Item);
+            <div class="field">
+                <label for="@field.Name">@field.Label</label>
+                @if (field.Options is not null)
+                {
+                    var options = field.Options.Select(o => new SelectListItem(o.Text, o.Value, o.Value == raw?.ToString()));
+                    @Html.DropDownList(field.Name, options, "Выберите…", new { required = "required" })
+                }
+                else
+                {
+                    var type = raw switch { DateOnly => "date", TimeOnly => "time", int => "number", _ => "text" };
+                    var value = raw switch
+                    {
+                        DateOnly day => day.ToString("yyyy-MM-dd"),
+                        TimeOnly time => time.ToString("HH:mm"),
+                        _ => raw?.ToString()
+                    };
+                    @Html.TextBox(field.Name, value, new { type, required = "required" })
+                }
+            </div>
+        }
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="button primary">Сохранить</button>
+        <a asp-action="Index" class="button secondary">Отмена</a>
+    </div>
+</form>

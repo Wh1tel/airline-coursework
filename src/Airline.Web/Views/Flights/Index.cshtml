@@ -1,0 +1,36 @@
+@model IReadOnlyList<Flight>
+@{
+    ViewData["Title"] = "Перелёты";
+    DateOnly? date = ViewBag.Date;
+}
+<div class="page-heading">
+    <div><p class="eyebrow">УПРАВЛЕНИЕ РАСПИСАНИЕМ</p><h1>Перелёты</h1></div>
+    <a asp-action="Edit" class="button primary">Добавить перелёт</a>
+</div>
+<form method="get" class="filter panel">
+    <label>Дата вылета <input type="date" name="date" value="@date?.ToString("yyyy-MM-dd")"></label>
+    <button class="button primary" type="submit">Показать</button>
+    <a class="button secondary" asp-action="Index">Все даты</a>
+</form>
+<section class="panel">
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Дата</th><th>Рейс</th><th>Маршрут</th><th>Вылет</th><th>Самолёт</th><th>Статус</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var flight in Model)
+            {
+                <tr>
+                    <td>@flight.Date.ToString("dd.MM.yyyy")</td>
+                    <td><a asp-action="Details" asp-route-id="@flight.Id">@flight.Route.Number</a></td>
+                    <td>@flight.Route.Origin.Code → @flight.Route.Destination.Code</td>
+                    <td class="time">@Rules.Local(flight.DepartureUtc, flight.Route.Origin.TimeZoneId).ToString("HH:mm")</td>
+                    <td>@flight.Aircraft.Registration</td>
+                    <td><span class="status @flight.Status.ToString().ToLowerInvariant()">@flight.Status.Label()</span></td>
+                    <td><a asp-action="Edit" asp-route-id="@flight.Id">Изменить</a></td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td class="empty" colspan="7">По заданным условиям перелётов нет.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
