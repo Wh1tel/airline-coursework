@@ -1,0 +1,12 @@
+@model Pager
+<nav class="pager" aria-label="Страницы">
+    <span>Записей: @Model.Page.TotalItems. Страница @Model.Page.Number из @Model.Page.TotalPages</span>
+    @if (Model.Page.Number > 1)
+    {
+        <a class="button secondary" asp-action="Index" asp-all-route-data="Model.RouteValues(Model.Page.Number - 1)">Назад</a>
+    }
+    @if (Model.Page.Number < Model.Page.TotalPages)
+    {
+        <a class="button secondary" asp-action="Index" asp-all-route-data="Model.RouteValues(Model.Page.Number + 1)">Далее</a>
+    }
+</nav>

@@ -147,3 +147,6 @@ footer span { padding: 0 5px; }
     .panel-heading, .padded, .editor { padding: 16px; }
     .route-panel .status { margin-left: 0; }
 }
+
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: 1rem; }
+.pager span { margin-right: auto; }

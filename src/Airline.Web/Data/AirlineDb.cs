@@ -1,3 +1,5 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore.Storage;
 using Route = Airline.Web.Models.Route;
 using Airline.Web.Models;
 using Microsoft.EntityFrameworkCore;
@@ -29,9 +31,9 @@ public sealed class AirlineDb(DbContextOptions<AirlineDb> options) : DbContext(o
         model.Entity<Flight>().HasIndex(f => new { f.AircraftId, f.DepartureUtc });
         model.Entity<CrewAssignment>().HasKey(c => new { c.FlightId, c.EmployeeId });
         model.Entity<Ticket>().HasIndex(t => t.Number).IsUnique();
-        model.Entity<Ticket>().Property(t => t.Status).HasConversion<string>();
+        model.Entity<Ticket>().Property(t => t.Status).HasConversion<string>().HasMaxLength(12);
         model.Entity<Ticket>().HasIndex(t => new { t.FlightId, t.Seat })
-            .IsUnique().HasFilter("\"Status\" <> 'Cancelled'");
+            .IsUnique().HasFilter("[Status] <> 'Cancelled'");
 
         foreach (var relationship in model.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))
             relationship.DeleteBehavior = DeleteBehavior.Restrict;
@@ -41,6 +43,9 @@ public sealed class AirlineDb(DbContextOptions<AirlineDb> options) : DbContext(o
         model.Entity<ModelApproval>().HasOne(a => a.Employee).WithMany()
             .HasForeignKey(a => a.EmployeeId).OnDelete(DeleteBehavior.Cascade);
     }
+
+    public Task<IDbContextTransaction> BeginWriteAsync() =>
+        Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
     public IQueryable<Flight> WithSchedule() => Flights.Include(f => f.Route).ThenInclude(r => r.Origin)
         .Include(f => f.Route).ThenInclude(r => r.Destination)

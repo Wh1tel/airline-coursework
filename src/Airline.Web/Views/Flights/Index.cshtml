@@ -1,23 +1,32 @@
-@model IReadOnlyList<Flight>
+@model FlightsPage
 @{
     ViewData["Title"] = "Перелёты";
-    DateOnly? date = ViewBag.Date;
 }
 <div class="page-heading">
     <div><p class="eyebrow">УПРАВЛЕНИЕ РАСПИСАНИЕМ</p><h1>Перелёты</h1></div>
     <a asp-action="Edit" class="button primary">Добавить перелёт</a>
 </div>
 <form method="get" class="filter panel">
-    <label>Дата вылета <input type="date" name="date" value="@date?.ToString("yyyy-MM-dd")"></label>
+    <label>Номер рейса или борта <input type="search" name="q" value="@Model.Search"></label>
+    <label>Дата вылета <input type="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")"></label>
+    <label>Статус
+        <select name="status">
+            <option value="">Все статусы</option>
+            @foreach (var state in Enum.GetValues<FlightStatus>())
+            {
+                <option value="@state" selected="@(state == Model.Status)">@state.Label()</option>
+            }
+        </select>
+    </label>
     <button class="button primary" type="submit">Показать</button>
-    <a class="button secondary" asp-action="Index">Все даты</a>
+    <a class="button secondary" asp-action="Index">Сбросить</a>
 </form>
 <section class="panel">
     <div class="table-wrap">
         <table>
             <thead><tr><th>Дата</th><th>Рейс</th><th>Маршрут</th><th>Вылет</th><th>Самолёт</th><th>Статус</th><th></th></tr></thead>
             <tbody>
-            @foreach (var flight in Model)
+            @foreach (var flight in Model.Results.Items)
             {
                 <tr>
                     <td>@flight.Date.ToString("dd.MM.yyyy")</td>
@@ -29,8 +38,9 @@
                     <td><a asp-action="Edit" asp-route-id="@flight.Id">Изменить</a></td>
                 </tr>
             }
-            @if (Model.Count == 0) { <tr><td class="empty" colspan="7">По заданным условиям перелётов нет.</td></tr> }
+            @if (Model.Results.Items.Count == 0) { <tr><td class="empty" colspan="7">По заданным условиям перелётов нет.</td></tr> }
             </tbody>
         </table>
     </div>
+    <partial name="_Pager" model="new Pager(Model.Results.Page, Model.Search, Model.Date, Model.Status)" />
 </section>

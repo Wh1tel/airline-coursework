@@ -1,18 +1,13 @@
 using Airline.Web.Data;
 using Airline.Web.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-var builder = WebApplication.CreateBuilder(args);
-var configuredConnection = builder.Configuration.GetConnectionString("Airline");
-var connection = configuredConnection ?? new SqliteConnectionStringBuilder
-{
-    DataSource = Path.Combine(builder.Environment.ContentRootPath, "airline.db"),
-    ForeignKeys = true
-}.ToString();
-
-builder.Services.AddDbContext<AirlineDb>(options => options.UseSqlite(connection));
+var printSchema = args.Contains("--db-schema");
+var initializeOnly = args.Contains("--init-db");
+var builder = WebApplication.CreateBuilder(args.Where(arg => arg is not "--db-schema" and not "--init-db").ToArray());
+var sqlServer = DatabaseStartup.Configure(builder);
+builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
 builder.Services.AddControllersWithViews(options =>
 {
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
@@ -33,9 +28,15 @@ if (!app.Environment.IsDevelopment())
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AirlineDb>();
-    var created = await db.Database.EnsureCreatedAsync();
-    if (created && builder.Configuration.GetValue("DemoData", true))
-        await DemoData.InsertAsync(db, scope.ServiceProvider.GetRequiredService<TimeProvider>());
+    if (printSchema)
+    {
+        Console.WriteLine(db.Database.GenerateCreateScript());
+        return;
+    }
+    if (initializeOnly || builder.Configuration.GetValue("Database:Initialize", !sqlServer))
+        await DatabaseStartup.PrepareAsync(db, builder.Configuration, scope.ServiceProvider.GetRequiredService<TimeProvider>());
+    if (initializeOnly)
+        return;
 }
 
 app.UseStaticFiles();

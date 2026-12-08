@@ -6,12 +6,17 @@
     <div><p class="eyebrow">СПРАВОЧНИКИ</p><h1>@Model.Title</h1></div>
     <a class="button primary" asp-action="Edit">Добавить запись</a>
 </div>
+<form method="get" class="filter panel">
+    <label>Поиск <input type="search" name="q" value="@Model.Search"></label>
+    <button class="button primary" type="submit">Найти</button>
+    <a class="button secondary" asp-action="Index">Сбросить</a>
+</form>
 <section class="panel">
     <div class="table-wrap">
         <table>
             <thead><tr>@foreach (var field in Model.Fields) { <th>@field.Label</th> }<th>Действия</th></tr></thead>
             <tbody>
-            @foreach (var item in Model.Items)
+            @foreach (var item in Model.Results.Items)
             {
                 <tr>
                     @foreach (var field in Model.Fields)
@@ -31,8 +36,9 @@
                     </td>
                 </tr>
             }
-            @if (Model.Items.Count == 0) { <tr><td class="empty" colspan="@(Model.Fields.Count + 1)">Записей пока нет.</td></tr> }
+            @if (Model.Results.Items.Count == 0) { <tr><td class="empty" colspan="@(Model.Fields.Count + 1)">Записи по заданным условиям не найдены.</td></tr> }
             </tbody>
         </table>
     </div>
+    <partial name="_Pager" model="new Pager(Model.Results.Page, Model.Search)" />
 </section>

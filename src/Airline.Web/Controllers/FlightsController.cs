@@ -3,7 +3,6 @@ using Airline.Web.Models;
 using Airline.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace Airline.Web.Controllers;
@@ -11,13 +10,19 @@ namespace Airline.Web.Controllers;
 public sealed class FlightsController(AirlineDb db, FlightOperations operations) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index(DateOnly? date)
+    public async Task<IActionResult> Index(DateOnly? date, string? q = null, FlightStatus? status = null, int p = 1)
     {
+        var search = q?.Trim();
         var query = db.WithSchedule().AsNoTracking();
         if (date.HasValue)
             query = query.Where(f => f.Date == date);
-        ViewBag.Date = date;
-        return View(await query.OrderByDescending(f => f.DepartureUtc).ToListAsync());
+        if (!string.IsNullOrEmpty(search))
+            query = query.Where(f => f.Route.Number.Contains(search) || f.Aircraft.Registration.Contains(search));
+        if (status.HasValue)
+            query = query.Where(f => f.Status == status);
+
+        var results = await query.OrderByDescending(f => f.DepartureUtc).ThenBy(f => f.Id).ReadPageAsync(p);
+        return View(new FlightsPage(results, search, date, status));
     }
 
     [HttpGet]
@@ -73,7 +78,7 @@ public sealed class FlightsController(AirlineDb db, FlightOperations operations)
                 return RedirectToAction(nameof(Details), new { flight.Id });
             }
             catch (RuleException error) { ModelState.AddModelError("", error.Message); }
-            catch (DbUpdateException error) when (error.InnerException is SqliteException { SqliteErrorCode: 19 })
+            catch (DbUpdateException error) when (error.IsConstraintViolation())
             { ModelState.AddModelError("", "На эту дату уже создан перелёт с таким номером рейса."); }
         }
 
@@ -94,7 +99,7 @@ public sealed class FlightsController(AirlineDb db, FlightOperations operations)
             TempData["Notice"] = "Перелёт удалён.";
             return RedirectToAction(nameof(Index));
         }
-        catch (DbUpdateException error) when (error.InnerException is SqliteException { SqliteErrorCode: 19 })
+        catch (DbUpdateException error) when (error.IsConstraintViolation())
         {
             TempData["Error"] = "Удаление недоступно, пока существуют билеты на перелёт.";
             return RedirectToAction(nameof(Details), new { id });

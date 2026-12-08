@@ -15,7 +15,7 @@ public sealed class BookingOperations(AirlineDb db)
 
     public async Task<Ticket> SaveAsync(int flightId, TicketForm form, int ticketId = 0)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         var flight = await db.WithSchedule().SingleOrDefaultAsync(f => f.Id == flightId)
             ?? throw new RuleException("Перелёт не найден.");
         if (!Rules.IsBookable(flight.Status))
@@ -57,7 +57,7 @@ public sealed class BookingOperations(AirlineDb db)
 
     public async Task CancelAsync(Ticket ticket)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         await db.Entry(ticket).ReloadAsync();
         if (db.Entry(ticket).State == EntityState.Detached)
             throw new RuleException("Билет не найден.");

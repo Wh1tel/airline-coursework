@@ -40,7 +40,7 @@ public enum CabinClass
 public sealed class Airport : IEntity
 {
     public int Id { get; set; }
-    [Display(Name = "Код IATA"), Required, RegularExpression("[A-Za-z]{3}", ErrorMessage = "Введите три латинские буквы.")]
+    [Display(Name = "Код IATA"), Required, StringLength(3), RegularExpression("[A-Za-z]{3}", ErrorMessage = "Введите три латинские буквы.")]
     public string Code { get; set; } = "";
     [Display(Name = "Название"), Required, StringLength(120)]
     public string Name { get; set; } = "";
@@ -157,12 +157,16 @@ public sealed class CrewAssignment
 public sealed class Ticket : IEntity
 {
     public int Id { get; set; }
+    [StringLength(24)]
     public string Number { get; set; } = "";
     public int FlightId { get; set; }
     public Flight Flight { get; set; } = null!;
+    [StringLength(120)]
     public string Passenger { get; set; } = "";
+    [StringLength(24)]
     public string Passport { get; set; } = "";
     public CabinClass CabinClass { get; set; }
+    [StringLength(8)]
     public string Seat { get; set; } = "";
     public int Price { get; set; }
     public PaymentStatus Status { get; set; }

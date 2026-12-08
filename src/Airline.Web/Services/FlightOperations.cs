@@ -8,7 +8,7 @@ public sealed class FlightOperations(AirlineDb db)
 {
     public async Task<Flight> SaveAsync(FlightForm form, int id = 0)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         var flight = id == 0 ? new Flight() : await db.WithSchedule().Include(f => f.Crew)
             .SingleOrDefaultAsync(f => f.Id == id) ?? throw new RuleException("Перелёт не найден.");
         var route = await db.Routes.Include(r => r.Origin).Include(r => r.Destination)
@@ -74,7 +74,7 @@ public sealed class FlightOperations(AirlineDb db)
 
     public async Task AssignAsync(int flightId, int employeeId)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         var flight = await db.WithSchedule().SingleOrDefaultAsync(f => f.Id == flightId)
             ?? throw new RuleException("Перелёт не найден.");
         if (!Rules.IsBookable(flight.Status))

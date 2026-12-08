@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Airline.Web.Services;
+using Airline.Web.Data;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace Airline.Web.Models;
@@ -29,6 +30,20 @@ public sealed record CatalogField(PropertyInfo Property, string Label, IReadOnly
     public string Name => Property.Name;
 }
 
-public sealed record CatalogPage(string Title, IReadOnlyList<CatalogField> Fields, IReadOnlyList<IEntity> Items);
+public sealed record CatalogPage(string Title, IReadOnlyList<CatalogField> Fields, PagedResult<IEntity> Results, string? Search);
+
+public sealed record FlightsPage(PagedResult<Flight> Results, string? Search, DateOnly? Date, FlightStatus? Status);
+
+public sealed record Pager(PageInfo Page, string? Search, DateOnly? Date = null, FlightStatus? Status = null)
+{
+    public Dictionary<string, string> RouteValues(int destination)
+    {
+        var values = new Dictionary<string, string> { ["p"] = destination.ToString() };
+        if (!string.IsNullOrEmpty(Search)) values["q"] = Search;
+        if (Date is { } day) values["date"] = day.ToString("yyyy-MM-dd");
+        if (Status is { } state) values["status"] = state.ToString();
+        return values;
+    }
+}
 
 public sealed record CatalogEdit(string Title, IReadOnlyList<CatalogField> Fields, IEntity Item);

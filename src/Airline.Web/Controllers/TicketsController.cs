@@ -2,7 +2,6 @@ using Airline.Web.Data;
 using Airline.Web.Models;
 using Airline.Web.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace Airline.Web.Controllers;
@@ -53,7 +52,7 @@ public sealed class TicketsController(AirlineDb db, BookingOperations booking) :
                 return Back(flightId);
             }
             catch (RuleException error) { ModelState.AddModelError("", error.Message); }
-            catch (DbUpdateException error) when (error.InnerException is SqliteException { SqliteErrorCode: 19 })
+            catch (DbUpdateException error) when (error.IsConstraintViolation())
             { ModelState.AddModelError("", "Запись изменилась. Проверьте уже занятые места."); }
         }
 
