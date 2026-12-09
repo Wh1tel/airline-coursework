@@ -1,0 +1,55 @@
+name: Lab 01 SQL Server and Lab 02 Database First
+on:
+  push:
+    branches: [codex/labsbd]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sqlserver:
+    runs-on: ubuntu-latest
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        ports:
+          - 1433:1433
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Lab24-CI_Throwaway!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Run Lab 01 against SQL Server
+        env:
+          SQL_CONTAINER: ${{ job.services.sql.id }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/sqlserver
+          docker cp db/lab1 "$SQL_CONTAINER":/tmp/lab1
+          sql() { docker exec "$SQL_CONTAINER" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Lab24-CI_Throwaway!' -C -b "$@"; }
+          for i in {1..30}; do
+            if sql -Q 'SELECT 1' > /dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          sql -i /tmp/lab1/01-create-database.sql
+          for script in 02-schema 03-seed 04-views-and-procedures; do
+            sql -d AirlineLabs -f 65001 -i "/tmp/lab1/$script.sql"
+          done
+          sql -d AirlineLabs -f 65001 -s '|' -w 500 -i /tmp/lab1/05-verify.sql | tee artifacts/sqlserver/lab1-sqlserver.txt
+      - name: Reverse-engineer the SQL Server schema
+        env:
+          AIRLINE_SQL: Server=127.0.0.1,1433;Database=AirlineLabs;User ID=sa;Password=Lab24-CI_Throwaway!;Encrypt=True;TrustServerCertificate=True
+        run: |
+          dotnet tool install dotnet-ef --tool-path /tmp/ef --version 10.0.14
+          dotnet new console -o artifacts/scaffold
+          dotnet add artifacts/scaffold package Microsoft.EntityFrameworkCore.Design --version 10.0.14
+          dotnet add artifacts/scaffold package Microsoft.EntityFrameworkCore.SqlServer --version 10.0.14
+          /tmp/ef/dotnet-ef dbcontext scaffold "$AIRLINE_SQL" Microsoft.EntityFrameworkCore.SqlServer --project artifacts/scaffold --output-dir Generated --namespace Airline.Lab02.Generated --context AirlineSqlContext --no-onconfiguring --table Airports --table AircraftModels --table Aircraft --table Employees --table Routes --table Flights --table Tickets --table ModelApprovals --table CrewAssignments
+          cp -r artifacts/scaffold/Generated artifacts/sqlserver/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sqlserver-labs
+          path: artifacts/sqlserver
