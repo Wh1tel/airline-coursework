@@ -35,7 +35,7 @@ public static class Lab05Identity
         {
             options.AddPolicy("ManageUsers", policy => policy.RequireRole(Admin));
             options.AddPolicy("Operate", policy => policy.RequireRole(Roles));
-            options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().RequireRole(Roles).Build();
+            options.FallbackPolicy = options.GetPolicy("Operate");
         });
         builder.Services.AddDistributedMemoryCache();
         builder.Services.AddSession(options =>
