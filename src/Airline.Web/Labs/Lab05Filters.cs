@@ -19,7 +19,9 @@ public sealed class Lab05Filters : IAsyncActionFilter
             var http = context.HttpContext;
             var user = http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             var key = $"Airline.Filter.{user}.{action.ControllerName}";
-            if (http.Request.Query.ContainsKey("q") || http.Request.Query.ContainsKey("date") ||
+            if (http.Request.Query.ContainsKey("reset"))
+                http.Session.Remove(key);
+            else if (http.Request.Query.ContainsKey("q") || http.Request.Query.ContainsKey("date") ||
                 http.Request.Query.ContainsKey("status"))
             {
                 context.ActionArguments.TryGetValue("q", out var rawQuery);

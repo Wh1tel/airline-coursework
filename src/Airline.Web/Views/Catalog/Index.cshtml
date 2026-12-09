@@ -9,7 +9,7 @@
 <form method="get" class="filter panel">
     <label>Поиск <input type="search" name="q" value="@Model.Search"></label>
     <button class="button primary" type="submit">Найти</button>
-    <a class="button secondary" asp-action="Index">Сбросить</a>
+    <a class="button secondary" asp-action="Index" asp-route-reset="true">Сбросить</a>
 </form>
 <section class="panel">
     <div class="table-wrap">
