@@ -7,7 +7,7 @@ SET QUOTED_IDENTIFIER ON;
 SET NUMERIC_ROUNDABORT OFF;
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
-SELECT 'Airports' AS TableName, COUNT(*) AS RowCount FROM dbo.Airports
+SELECT 'Airports' AS TableName, COUNT(*) AS [RowCount] FROM dbo.Airports
 UNION ALL SELECT 'AircraftModels', COUNT(*) FROM dbo.AircraftModels
 UNION ALL SELECT 'Employees', COUNT(*) FROM dbo.Employees
 UNION ALL SELECT 'Aircraft', COUNT(*) FROM dbo.Aircraft
