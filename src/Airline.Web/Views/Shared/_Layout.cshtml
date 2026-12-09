@@ -1,3 +1,4 @@
+@inject Airline.Web.Labs.LabStage Stage
 @{
     var current = ViewContext.RouteData.Values["controller"]?.ToString();
     var catalog = current is "Airports" or "Aircraft" or "Models" or "Routes" or "Employees" or "Approvals";
@@ -15,6 +16,8 @@
 <header class="topbar">
     <div class="topbar-inner">
         <a class="brand" asp-controller="Board" asp-action="Index"><span class="brand-mark" aria-hidden="true">✈</span> Авиакомпания</a>
+        @if (Stage.Number != 5 || User.Identity?.IsAuthenticated == true)
+        {
         <nav class="primary-nav" aria-label="Главное меню">
             <a class="@(current == "Board" ? "active" : "")" asp-controller="Board" asp-action="Index">Табло</a>
             <a class="@(current is "Flights" or "Tickets" ? "active" : "")" asp-controller="Flights" asp-action="Index">Перелёты</a>
@@ -29,7 +32,18 @@
                     <a asp-controller="Approvals" asp-action="Index">Допуски к моделям</a>
                 </div>
             </details>
+            @if (Stage.Number == 5 && User.IsInRole(Airline.Web.Labs.Lab05Identity.Admin))
+            {
+                <a asp-controller="Users" asp-action="Index">Пользователи</a>
+            }
+            @if (Stage.Number == 5)
+            {
+                <form method="post" asp-controller="Accounts" asp-action="Logout">
+                    <button class="button" type="submit">Выйти</button>
+                </form>
+            }
         </nav>
+        }
     </div>
 </header>
 <main class="shell">

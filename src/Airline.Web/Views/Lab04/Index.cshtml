@@ -1,0 +1,43 @@
+@model Airline.Web.Controllers.DirectoryPage
+@{
+    Layout = null;
+    var paging = Model.Data.Page;
+}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@Model.Title · Авиакомпания</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+    <a class="brand" asp-controller="LabAirports" asp-action="Index">Авиакомпания</a>
+    <nav class="primary-nav">
+        <a asp-controller="LabAirports" asp-action="Index">Аэропорты</a>
+        <a asp-controller="LabAircraft" asp-action="Index">Самолёты</a>
+        <a asp-controller="LabRoutes" asp-action="Index">Рейсы</a>
+    </nav>
+</div></header>
+<main class="shell">
+    <h1>@Model.Title</h1>
+    <p>Записей: @paging.TotalItems. Страница @paging.Number из @paging.TotalPages.</p>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Код / номер</th><th>@Model.DetailHeader</th><th>@Model.ExtraHeader</th></tr></thead>
+            <tbody>
+            @foreach (var entry in Model.Data.Items)
+            {
+                <tr><td>@entry.Code</td><td>@entry.Detail</td><td>@entry.Extra</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <p>
+        @if (paging.Number > 1) { <a asp-action="Index" asp-route-p="@(paging.Number - 1)">Предыдущая</a> }
+        @if (paging.Number < paging.TotalPages) { <a asp-action="Index" asp-route-p="@(paging.Number + 1)">Следующая</a> }
+    </p>
+</main>
+</body>
+</html>

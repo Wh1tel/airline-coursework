@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Airline.Lab02/Airline.Lab02.csproj" />
+    <Project Path="src/Airline.Lab03/Airline.Lab03.csproj" />
     <Project Path="src/Airline.Web/Airline.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">

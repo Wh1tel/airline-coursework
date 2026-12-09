@@ -1,81 +1,101 @@
-# Авиакомпания
+# Лабораторные работы по базам данных
 
-[![Build and test](https://github.com/Wh1tel/airline-coursework/actions/workflows/ci.yml/badge.svg)](https://github.com/Wh1tel/airline-coursework/actions/workflows/ci.yml)
+**Авиакомпания · вариант 24 · ИТИ-31 · Азёма Н. И.**
 
-Курсовой проект по базам данных. Вариант № 24. Приложение на ASP.NET Core MVC с Entity Framework Core, SQL Server и локальным режимом SQLite.
+[![Сборка и тесты](https://github.com/Wh1tel/airline-coursework/actions/workflows/ci.yml/badge.svg?branch=codex%2Flabsbd)](https://github.com/Wh1tel/airline-coursework/actions/workflows/ci.yml?query=branch%3Acodex%2Flabsbd)
+[![Проверка SQL Server](https://github.com/Wh1tel/airline-coursework/actions/workflows/sqlserver.yml/badge.svg?branch=codex%2Flabsbd)](https://github.com/Wh1tel/airline-coursework/actions/workflows/sqlserver.yml)
 
-## Запуск
+| № | Этап | Исходники |
+|---|---|---|
+| 1 | Схема SQL Server, тестовые данные, представления и процедуры | [Скрипты](db/lab1) |
+| 2 | Модели Database First и операции LINQ | [Консольное приложение](src/Airline.Lab02) |
+| 3 | HTTP middleware, кэш таблиц, Cookie и Session | [ASP.NET Core без MVC](src/Airline.Lab03) |
+| 4 | Миграция, инициализация из middleware, MVC и HTTP-кэш | [MVC](src/Airline.Web/Labs/Lab04Database.cs) |
+| 5 | CRUD через Razor, Identity, роли, фильтры и тесты | [Контроллеры](src/Airline.Web/Controllers), [представления](src/Airline.Web/Views) |
+| 6 | REST CRUD, Swagger, HTML-клиент и тесты контроллера | [API](src/Airline.Web/Controllers/FlightsApiController.cs), [HTML](src/Airline.Web/wwwroot/lab6) |
 
-Установите .NET 10 SDK. Выполните в корне репозитория:
+Отчёты Word и проверочные материалы находятся в папке [reports](reports). Исходная версия курсовой доступна в ветке [main](https://github.com/Wh1tel/airline-coursework/tree/main). Предметная модель, MVC-представления и правила обработки перелётов переиспользованы из этой версии.
 
-```bash
-dotnet restore Airline.slnx
-dotnet run --project src/Airline.Web --no-launch-profile --urls http://localhost:5186
-```
+## ЛР №1. MS SQL Server
 
-Откройте [http://localhost:5186](http://localhost:5186). При первом запуске автоматически создаётся файл `src/Airline.Web/airline.db` и добавляются вымышленные демонстрационные записи на дату запуска. При повторном запуске изменения сохраняются. Чтобы запустить отдельную пустую базу, задайте `ConnectionStrings__Airline` со строкой подключения к новому файлу и `DemoData=false` через переменные окружения или параметры приложения.
+1. На локальном SQL Server выполните `01-create-database.sql` с правом создания базы. Переключитесь на базу `AirlineLabs`.
+2. В нужной пустой базе запустите в порядке нумерации `02-schema.sql`, `03-seed.sql`, `04-views-and-procedures.sql`, `05-verify.sql`. Последний скрипт выводит 10 строк из каждого представления и вызывает три процедуры в транзакции с откатом.
+3. Для запуска на MonsterASP.NET создайте отдельную пустую учебную базу в панели хостинга. Подключитесь к ней в SSMS по выданным данным и выполните скрипты 02–05. Для готового сайта курсовой используется своя база.
 
-## Подключение к SQL Server («Монстр»)
-
-1. Узнайте у преподавателя точное имя сервера или экземпляра, имя выделенной базы и способ входа. Для именованного экземпляра используется вид `ИМЯ\ЭКЗЕМПЛЯР`, для TCP с заданным портом — `tcp:ИМЯ,ПОРТ`.
-2. В SQL Server Management Studio подключитесь к этому экземпляру с выданной учётной записью и убедитесь, что видите свою базу. Если сервер доступен только из сети вуза, подключитесь к этой сети или к выданному вузом VPN.
-3. Из корня проекта в PowerShell задайте параметры для текущего терминала. Значения в угловых скобках замените выданными реквизитами. При SQL Server Authentication:
-
-```powershell
-$env:Database__Provider = 'SqlServer'
-$env:ConnectionStrings__Airline = 'Server=<сервер>;Database=<выделенная_БД>;User ID=<логин>;Password=<пароль>;Encrypt=True;TrustServerCertificate=False'
-$env:Database__Seed = 'Full'
-```
-
-При Windows Authentication используйте `Integrated Security=True` вместо `User ID` и `Password`. Для учебного сервера с собственным сертификатом сначала уточните у администратора способ доверия сертификату. Храните реальные реквизиты вне файлов репозитория.
-
-4. Один раз подготовьте **выделенную пустую базу**. Учётной записи требуется право создавать таблицы и индексы в этой базе и добавлять записи.
+Формат защищённой строки подключения:
 
 ```powershell
-dotnet run --project src/Airline.Web --no-launch-profile -- --init-db
-dotnet run --project src/Airline.Web --no-launch-profile --urls http://localhost:5186
+$env:ConnectionStrings__Airline = 'Server=<сервер>;Database=<учебная_БД>;User ID=<логин>;Password=<пароль>;Encrypt=True;TrustServerCertificate=False'
 ```
 
-Если таблицы создаёт администратор, сформируйте T-SQL через `dotnet run --project src/Airline.Web --no-launch-profile -- --db-schema` после сборки и передайте вывод для выполнения в нужной БД. Флаг можно запускать без доступа к серверу. После создания таблиц команда `--init-db` заполнит пустые таблицы при `Database__Seed=Full`. При обычном запуске режим SQL Server использует готовую схему.
+SQL Server 2022 в GitHub Actions разворачивается заново при каждом запуске. Результаты SQL и сгенерированные модели можно скачать из артефакта `sqlserver-labs`.
 
-Проверьте точный адрес по данным кафедры. Пример в присланном проекте использует локальный `localhost\SQLEXPRESS` и не содержит сетевого адреса «Монстра».
+## ЛР №2. Database First
 
-## Демонстрационные данные
+Установите .NET 10 SDK. SQL Server уже должен содержать данные из ЛР №1. Локальная конфигурация по умолчанию использует инстанс LocalDB. Для другого сервера задайте `ConnectionStrings__Airline`. Запуск из корня:
 
-`Database__Seed=Demo` создаёт небольшой набор для защиты. `Full` дополнительно создаёт по 100 учебных аэропортов, моделей и сотрудников и по 10 000 самолётов, маршрутов, перелётов, билетов, допусков и назначений экипажа. Объёмный набор добавляется в пустую схему. Для прогона на SQLite укажите новый файл в `ConnectionStrings__Airline`. `None` создаёт только схему.
+```powershell
+dotnet run --project src/Airline.Lab02
+```
 
-В «Перелётах» можно совместить номер рейса или борта, дату и статус. Справочники поддерживают текстовый поиск. Переключение страниц сохраняет условия фильтрации в адресе.
+Флаг `-- --read-only` оставляет только выборки. В обычном режиме INSERT, UPDATE и DELETE работают с проверочными строками в транзакции с откатом. Модели в `Generated` получены командой:
 
-## Что показать на защите
+```powershell
+dotnet tool install --global dotnet-ef --version 10.0.14
+dotnet ef dbcontext scaffold 'Name=ConnectionStrings:Airline' Microsoft.EntityFrameworkCore.SqlServer `
+  --project src/Airline.Lab02 --output-dir Generated --namespace Airline.Lab02.Generated `
+  --context AirlineSqlContext --no-onconfiguring --table Airports --table AircraftModels `
+  --table Aircraft --table Employees --table Routes --table Flights --table Tickets `
+  --table ModelApprovals --table CrewAssignments
+```
 
-1. **Табло.** Выберите SVO и дату первого запуска, переключитесь между вылетами и прилётами. Для Екатеринбурга (SVX) время будет отображаться в местном часовом поясе.
-2. **Загрузка.** Откройте перелёт AV 306. В карточке видны места по классам, процент загрузки, список экипажа и оформленные билеты.
-3. **Бронирование.** Нажмите «Оформить бронь», выберите свободное место и услуги, введите вымышленные данные. После сохранения место занято. После аннулирования оно освобождается, а запись о билете остаётся в списке.
-4. **Экипаж.** На AV 306 попробуйте назначить Ивана Орлова: медосмотр просрочен. На AV 412 попробуйте назначить Марию Лебедеву: у неё нет допуска к Boeing 737-800. На том же перелёте попробуйте назначить Александра Ветрова: у него пересекается назначение на AV 306.
-5. **Справочники.** Аэропорты, самолёты и их модели, маршруты, сотрудники и допуски можно добавлять, редактировать и удалять. Связанные записи защищены внешними ключами и бизнес-правилами. Перелёт создаётся из маршрута на конкретную дату. Для завершённого перелёта вводятся фактические времена.
+Для консольного проекта, если EF CLI не разрешает именованное подключение, передайте строку из переменной `$env:ConnectionStrings__Airline` первым аргументом команды. `--no-onconfiguring` исключает её из сгенерированного кода.
 
-Приложение рассчитано на локальную учебную демонстрацию. Поле оплаты фиксирует статус вручную. Для работы используйте вымышленные паспортные данные.
+## ЛР №3. HTTP без MVC
 
-## Структура
+```powershell
+dotnet run --project src/Airline.Lab03 --no-launch-profile --urls http://localhost:5193
+```
 
-| Компонент | Назначение |
-|---|---|
-| `src/Airline.Web/Models` | Сущности БД, входные формы и модели представлений |
-| `src/Airline.Web/Data` | Контекст EF Core, ключи и индексы, демонстрационные данные |
-| `src/Airline.Web/Services` | Правила бронирования, расчёт мест, назначение экипажа и запрос табло |
-| `src/Airline.Web/Controllers` | Маршруты MVC и обработка форм |
-| `src/Airline.Web/Views`, `wwwroot` | Razor-представления, стили и сценарий интерфейса |
-| `tests/Airline.Tests` | Модульные тесты и проверки сервисов с SQLite in-memory |
-| `.github/workflows/ci.yml` | Восстановление зависимостей, Release-сборка и тестирование при push и pull request |
-| `docs` | Пояснительная записка и чертёж структуры приложения |
+На главной странице доступны таблицы. `/Routes` показывает первые 20 строк, кэш действует 288 секунд. `/info` показывает данные HTTP-клиента. Форма `/searchform1` сохраняет фильтры в cookie, `/searchform2` — в Session. Произвольный неизвестный адрес возвращает 404.
 
-Локальные времена расписания интерпретируются в часовых поясах аэропортов. При создании перелёта плановые моменты записываются в UTC. Табло использует плановые аэропортовые сутки и показывает фактическое время в отдельной колонке. Пересечение плановых интервалов проверяется в UTC, стык двух интервалов допускается.
+## ЛР №4. Модели, контроллеры и кэширование MVC
 
-Ожидающие оплаты и оплаченные билеты занимают место. Фильтрованный уникальный индекс запрещает вторую активную бронь на то же место. Стоимость бизнес-класса равна удвоенной базовой стоимости, багаж добавляет 1 500 ₽, питание — 600 ₽.
+```powershell
+dotnet run --project src/Airline.Web --no-launch-profile --urls http://localhost:5194 -- --Lab=4
+```
 
-## Проверка
+Первый запрос создаёт и заполняет учебную базу. Откройте `/LabAirports`, `/LabAircraft`, `/LabRoutes`. В HTTP-ответе `Cache-Control: public,max-age=288`. Сравните `X-Generated-Utc` при двух обычных запросах одного URL. При переключении страницы используется отдельная запись кэша. В инструментах разработчика откройте Network и оставьте флажок Disable cache снятым.
 
-```bash
+Для проверки миграции на SQL Server используйте отдельную пустую БД `AirlineLabsMvc` и передайте `--Database:Provider=SqlServer` после `--Lab=4`. Переменная подключения должна указывать на эту базу. В режиме SQLite схема создаётся через `EnsureCreatedAsync`.
+
+## ЛР №5. MVC с аутентификацией и авторизацией
+
+На первом запуске задайте email и пароль администратора. Закройте терминал или удалите переменную пароля после создания учётной записи.
+
+```powershell
+$env:Lab05__AdminEmail = 'admin@airline.test'
+$secret = Read-Host 'Пароль администратора (10+ символов, верхний и нижний регистр, цифра и знак)' -MaskInput
+$env:Lab05__AdminPassword = $secret
+Remove-Variable secret
+dotnet run --project src/Airline.Web --no-launch-profile --urls http://localhost:5195 -- --Lab=5
+```
+
+Администратор управляет пользователями и работает со справочниками. Оператор работает с данными авиакомпании и не получает доступ к управлению пользователями. Начните со справочников «Аэропорты», «Самолёты» и «Рейсы». Фильтры списков сохраняются в Session с разделением по учётным записям. Чтобы сбросить их, уберите значения и отправьте форму.
+
+## ЛР №6. Web API
+
+```powershell
+dotnet run --project src/Airline.Web --no-launch-profile --urls http://localhost:5196 -- --Lab=6
+```
+
+На `/` доступна HTML-страница с поиском и CRUD перелётов. На `/swagger` доступны операции REST. HTML-клиент показывает коды аэропортов, номер рейса и бортовой номер. Сценарий проверки: добавьте перелёт на свободную дату, измените статус на «Посадка» и удалите запись.
+
+## Общая проверка
+
+```powershell
 dotnet build Airline.slnx -c Release
 dotnet test Airline.slnx -c Release --no-build
 ```
+
+Веб-лабораторные по умолчанию создают отдельные базы SQLite. Чтобы использовать SQL Server в ЛР №3, 5 или 6, подготовьте схему из ЛР №1, задайте `Database__Provider=SqlServer` и `ConnectionStrings__Airline`. Для изменяющих операций ЛР №5 и №6 используйте отдельные учебные базы. Учётные записи ЛР №5 хранятся в отдельном файле SQLite. Все демонстрационные записи вымышлены.

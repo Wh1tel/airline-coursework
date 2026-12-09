@@ -1,0 +1,17 @@
+@model Airline.Web.Models.UserForm
+@{
+    var id = ViewBag.Id as string;
+    ViewData["Title"] = id is null ? "Создание аккаунта" : "Редактирование аккаунта";
+}
+<h1>@ViewData["Title"]</h1>
+<form method="post" asp-action="Edit" asp-route-id="@id" class="panel">
+    <div asp-validation-summary="All"></div>
+    <p><label asp-for="Email"></label> <input asp-for="Email" autocomplete="off"></p>
+    <p><label asp-for="Password"></label> <input asp-for="Password" autocomplete="new-password"></p>
+    @if (id is not null) { <p>Оставьте поле пароля пустым, чтобы сохранить текущий пароль.</p> }
+    <p><label asp-for="Role"></label>
+        <select asp-for="Role"><option value="Operator">Оператор</option><option value="Administrator">Администратор</option></select>
+    </p>
+    <button class="button" type="submit">Сохранить</button>
+    <a asp-action="Index">Назад</a>
+</form>

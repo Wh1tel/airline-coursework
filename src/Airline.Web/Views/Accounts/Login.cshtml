@@ -1,0 +1,12 @@
+@model Airline.Web.Models.LoginForm
+@{
+    ViewData["Title"] = "Вход";
+}
+<h1>Вход в систему</h1>
+<form method="post" asp-action="Login" class="panel">
+    <div asp-validation-summary="All"></div>
+    <input type="hidden" asp-for="ReturnUrl">
+    <p><label asp-for="Email"></label> <input asp-for="Email" autocomplete="username"></p>
+    <p><label asp-for="Password"></label> <input asp-for="Password" autocomplete="current-password"></p>
+    <button class="button" type="submit">Войти</button>
+</form>

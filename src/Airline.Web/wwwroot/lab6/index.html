@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Перелёты · Авиакомпания</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <script defer src="/lab6/flights.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="/">Авиакомпания</a>
+  <nav class="primary-nav"><a href="/">Перелёты</a><a href="/swagger">Swagger API</a></nav>
+</div></header>
+<main class="shell">
+  <h1>Перелёты</h1>
+  <form id="search" class="filters">
+    <label>Номер рейса или борта <input type="search" name="query" maxlength="24"></label>
+    <button class="button" type="submit">Найти</button>
+    <button class="button" type="button" id="create">Добавить перелёт</button>
+  </form>
+  <p id="message" aria-live="polite"></p>
+  <section id="editor" class="panel" hidden>
+    <h2 id="editor-title"></h2>
+    <form id="flight-form">
+      <p><label>Рейс <select name="routeId" required></select></label></p>
+      <p><label>Самолёт <select name="aircraftId" required></select></label></p>
+      <p><label>Дата вылета <input type="date" name="date" min="1900-01-01" max="2199-12-31" required></label></p>
+      <p><label>Статус <select name="status"></select></label></p>
+      <p><label>Фактический вылет (местное время) <input type="datetime-local" name="actualDeparture"></label></p>
+      <p><label>Фактический прилёт (местное время) <input type="datetime-local" name="actualArrival"></label></p>
+      <button class="button" type="submit">Сохранить</button>
+      <button class="button" type="button" id="close-editor">Закрыть</button>
+    </form>
+    <p id="editor-error" role="alert"></p>
+  </section>
+  <div class="table-wrap">
+    <table aria-label="Перелёты">
+      <thead><tr><th>Рейс</th><th>Маршрут</th><th>Борт</th><th>Дата</th><th>Статус</th><th>Действия</th></tr></thead>
+      <tbody id="flights"></tbody>
+    </table>
+  </div>
+  <nav class="filters" aria-label="Страницы">
+    <button type="button" id="previous">Предыдущая</button>
+    <span id="pagination"></span>
+    <button type="button" id="next">Следующая</button>
+  </nav>
+</main>
+</body>
+</html>

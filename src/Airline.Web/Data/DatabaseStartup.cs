@@ -5,7 +5,7 @@ namespace Airline.Web.Data;
 
 public static class DatabaseStartup
 {
-    public static bool Configure(WebApplicationBuilder builder)
+    public static bool Configure(WebApplicationBuilder builder, string defaultFile = "airline.db")
     {
         var configured = builder.Configuration.GetConnectionString("Airline");
         var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
@@ -21,7 +21,7 @@ public static class DatabaseStartup
             throw new InvalidOperationException("Database:Provider должен быть SqlServer или Sqlite.");
         var sqlite = new SqliteConnectionStringBuilder(configured ?? "") { ForeignKeys = true };
         if (string.IsNullOrWhiteSpace(configured))
-            sqlite.DataSource = Path.Combine(builder.Environment.ContentRootPath, "airline.db");
+            sqlite.DataSource = Path.Combine(builder.Environment.ContentRootPath, defaultFile);
         builder.Services.AddDbContext<AirlineDb>(options => options.UseSqlite(sqlite.ToString()));
         return false;
     }
