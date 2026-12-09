@@ -14,7 +14,7 @@
 | 5 | CRUD через Razor, Identity, роли, фильтры и тесты | [Контроллеры](src/Airline.Web/Controllers), [представления](src/Airline.Web/Views) |
 | 6 | REST CRUD, Swagger, HTML-клиент и тесты контроллера | [API](src/Airline.Web/Controllers/FlightsApiController.cs), [HTML](src/Airline.Web/wwwroot/lab6) |
 
-Отчёты Word и проверочные материалы находятся в папке [reports](reports). Исходная версия курсовой доступна в ветке [main](https://github.com/Wh1tel/airline-coursework/tree/main). Предметная модель, MVC-представления и правила обработки перелётов переиспользованы из этой версии.
+Отчёты Word и проверочные материалы входят в локальный комплект и находятся в папке reports. Исходная версия курсовой доступна в ветке [main](https://github.com/Wh1tel/airline-coursework/tree/main). Предметная модель, MVC-представления и правила обработки перелётов переиспользованы из этой версии.
 
 ## ЛР №1. MS SQL Server
 
@@ -42,14 +42,14 @@ dotnet run --project src/Airline.Lab02
 
 ```powershell
 dotnet tool install --global dotnet-ef --version 10.0.14
-dotnet ef dbcontext scaffold 'Name=ConnectionStrings:Airline' Microsoft.EntityFrameworkCore.SqlServer `
+dotnet ef dbcontext scaffold $env:ConnectionStrings__Airline Microsoft.EntityFrameworkCore.SqlServer `
   --project src/Airline.Lab02 --output-dir Generated --namespace Airline.Lab02.Generated `
   --context AirlineSqlContext --no-onconfiguring --table Airports --table AircraftModels `
   --table Aircraft --table Employees --table Routes --table Flights --table Tickets `
   --table ModelApprovals --table CrewAssignments
 ```
 
-Для консольного проекта, если EF CLI не разрешает именованное подключение, передайте строку из переменной `$env:ConnectionStrings__Airline` первым аргументом команды. `--no-onconfiguring` исключает её из сгенерированного кода.
+`--no-onconfiguring` исключает строку подключения из сгенерированного кода. Перед повторной генерацией в существующую папку сделайте резервную копию моделей или выберите новый путь в --output-dir.
 
 ## ЛР №3. HTTP без MVC
 

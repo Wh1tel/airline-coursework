@@ -8,3 +8,5 @@ TestResults/
 *.db-wal
 *.db-journal
 artifacts/
+
+/reports/
